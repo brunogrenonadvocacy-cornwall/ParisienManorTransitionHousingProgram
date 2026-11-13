@@ -1,1578 +1,1293 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 
-// ─── Design Tokens ────────────────────────────────────────────────────────────
-const T = {
-  blue: "#2563EB",
-  purple: "#7C3AED",
-  turquoise: "#0D9488",
-  orange: "#EA580C",
-  ink: "#1E1E1E",
-  navy: "#2D3748",
-  slate: "#4A5568",
-  muted: "#718096",
-  faint: "#A0AEC0",
-  border: "rgba(0,0,0,0.07)",
-  borderMed: "rgba(0,0,0,0.12)",
-  bg: "#ffffff",
-  surface: "#F7F8FA",
-  surfaceDeep: "#EDF0F4",
+const C = {
+  ink: "#172033",
+  navy: "#24314D",
+  blue: "#2356D8",
+  purple: "#6C4AD0",
+  teal: "#0E8C83",
+  orange: "#E06B2D",
+  muted: "#657086",
+  pale: "#F3F6FA",
+  line: "#DCE2EA",
+  white: "#FFFFFF",
 }
 
-// ─── Page Shell ───────────────────────────────────────────────────────────────
-function Page({ children, id }: { children: React.ReactNode; id?: string }) {
+const TOTAL = 10
+
+const sources = {
+  fs: "https://media-003-ca.cdn.govstack.com/cornwall-ca/media/1hlkwzoe/2024-financial-statements.pdf",
+  budget:
+    "https://media-003-ca.cdn.govstack.com/cornwall-ca/media/pi0phm4c/2026-general-taxation-budget-book.pdf",
+  needs:
+    "https://media-003-ca.cdn.govstack.com/cornwall-ca/media/hwilj0vo/city-of-cornwall-housing-needs-assessment-june-16-2025.pdf",
+  enumeration:
+    "https://media-003-ca.cdn.govstack.com/cornwall-ca/media/gjohsyoh/enumeration-results-2021.pdf",
+  report:
+    "https://media-003-ca.cdn.govstack.com/cornwall-ca/media/txbenoib/2023-annual-housing-report-final.pdf",
+  plans:
+    "https://www.cornwall.ca/en/recreation-community-supports/housing-and-rental-supports/homelessness/housing-plans-and-studies/",
+}
+
+type IconName = "home" | "people" | "chart" | "shield" | "clock" | "check" | "arrow" | "wallet" | "building" | "heart" | "document" | "target"
+
+function Icon({ name, size = 20 }: { name: IconName size?: number }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    home: (
+      <>
+        <path d="m3 10 9-7 9 7" />
+        <path d="M5 9v11h14V9M9 20v-7h6v7" />
+      </>
+    ),
+    people: (
+      <>
+        <circle cx="9" cy="8" r="4" />
+        <path d="M2 21c.5-5 3-7 7-7s6.5 2 7 7M16 4c3 0 5 2 5 5s-2 5-5 5M18 15c2.5.8 3.8 2.8 4 6" />
+      </>
+    ),
+    chart: (
+      <>
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 2 4 5v6c0 5.5 3.5 9 8 11 4.5-2 8-5.5 8-11V5l-8-3Z" />
+        <path d="m8.5 12 2.3 2.3 4.8-5" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    check: <path d="m4 12 5 5L20 6" />,
+    arrow: (
+      <>
+        <path d="M4 12h16M14 6l6 6-6 6" />
+      </>
+    ),
+    wallet: (
+      <>
+        <path d="M3 6h16v13H3zM3 8V5c0-1 1-2 2-2h12" />
+        <path d="M15 12h6v4h-6z" />
+      </>
+    ),
+    building: (
+      <>
+        <path d="M4 21V5l8-3 8 3v16M8 8h2M14 8h2M8 12h2M14 12h2M9 21v-5h6v5" />
+      </>
+    ),
+    heart: (
+      <path d="M20.8 5.7c-2-2-5.2-2-7.2 0L12 7.3l-1.6-1.6a5.1 5.1 0 0 0-7.2 7.2L12 21l8.8-8.1c2-2 2-5.2 0-7.2Z" />
+    ),
+    document: (
+      <>
+        <path d="M6 2h9l4 4v16H6zM15 2v5h5M9 12h7M9 16h7" />
+      </>
+    ),
+    target: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="5" />
+        <circle cx="12" cy="12" r="1" />
+      </>
+    ),
+  }
   return (
-    <div
-      id={id}
-      style={{
-        width: "794px",
-        minHeight: "1123px",
-        background: "#fff",
-        margin: "0 auto 32px",
-        position: "relative",
-        overflow: "hidden",
-        boxShadow: "0 4px 40px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.06)",
-        borderRadius: "4px",
-        flexShrink: 0,
-      }}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      {children}
-    </div>
+      {paths[name]}
+    </svg>
   )
 }
 
-// ─── Running Footer ────────────────────────────────────────────────────────────
-function RunningFooter({ page, total }: { page: number; total: number }) {
+function Page({
+  number,
+  title,
+  kicker,
+  children,
+  dark = false,
+}: {
+  number: number
+  title?: string
+  kicker?: string
+  children: React.ReactNode
+  dark?: boolean
+}) {
   return (
-    <div
-      style={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: "48px",
-        padding: "0 56px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        borderTop: `1px solid ${T.border}`,
-      }}
+    <section
+      className={`page ${dark ? "page-dark" : ""}`}
+      id={`page-${number - 1}`}
     >
-      <span style={{ fontSize: "9px", letterSpacing: "0.12em", color: T.faint, textTransform: "uppercase", fontWeight: 500 }}>
-        Gökkuşağı Yazılım — Kurumsal Teklif
-      </span>
-      <span style={{ fontSize: "9px", color: T.faint, fontWeight: 400 }}>
-        {page} / {total}
-      </span>
-    </div>
-  )
-}
-
-// ─── Section Tag ───────────────────────────────────────────────────────────────
-function SectionTag({ label, color = T.blue }: { label: string; color?: string }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-      <div style={{ width: "24px", height: "2px", background: color, borderRadius: "1px" }} />
-      <span style={{ fontSize: "10px", letterSpacing: "0.18em", color, textTransform: "uppercase", fontWeight: 700, fontFamily: "Manrope, Inter, sans-serif" }}>
-        {label}
-      </span>
-    </div>
-  )
-}
-
-// ─── Page Heading ──────────────────────────────────────────────────────────────
-function PageHeading({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div style={{ marginBottom: "40px" }}>
-      <h2 style={{
-        fontSize: "32px",
-        fontWeight: 700,
-        color: T.ink,
-        lineHeight: 1.15,
-        letterSpacing: "-0.02em",
-        margin: 0,
-        fontFamily: "Manrope, Inter, sans-serif",
-      }}>
-        {title}
-      </h2>
-      {subtitle && (
-        <p style={{ margin: "10px 0 0", fontSize: "13px", color: T.slate, lineHeight: 1.6, maxWidth: "440px" }}>
-          {subtitle}
-        </p>
+      {number > 1 && (
+        <header className="page-header">
+          <div className="brand-mini">
+            <span className="brand-mark">P</span>
+            <span>Parisien Manor</span>
+          </div>
+          <span>Feasibility & implementation proposal</span>
+        </header>
       )}
-    </div>
-  )
-}
-
-// ─── Stat Card ─────────────────────────────────────────────────────────────────
-function StatCard({ value, label, color = T.blue, icon }: { value: string; label: string; color?: string; icon: string }) {
-  return (
-    <div style={{
-      background: T.bg,
-      border: `1px solid ${T.border}`,
-      borderRadius: "16px",
-      padding: "24px",
-      flex: 1,
-    }}>
-      <div style={{ fontSize: "22px", marginBottom: "8px" }}>{icon}</div>
-      <div style={{ fontSize: "28px", fontWeight: 800, color, lineHeight: 1, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.03em" }}>{value}</div>
-      <div style={{ fontSize: "11px", color: T.muted, marginTop: "6px", lineHeight: 1.5, fontWeight: 500 }}>{label}</div>
-    </div>
-  )
-}
-
-// ─── Feature Card ──────────────────────────────────────────────────────────────
-function FeatureCard({ icon, title, desc, accent = T.blue }: { icon: string; title: string; desc: string; accent?: string }) {
-  return (
-    <div style={{
-      background: T.bg,
-      border: `1px solid ${T.border}`,
-      borderRadius: "16px",
-      padding: "24px",
-      transition: "box-shadow 0.2s",
-    }}>
-      <div style={{
-        width: "40px",
-        height: "40px",
-        borderRadius: "10px",
-        background: `${accent}14`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: "18px",
-        marginBottom: "14px",
-      }}>
-        {icon}
-      </div>
-      <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, marginBottom: "6px", fontFamily: "Manrope, sans-serif" }}>{title}</div>
-      <div style={{ fontSize: "11.5px", color: T.slate, lineHeight: 1.65 }}>{desc}</div>
-    </div>
-  )
-}
-
-// ─── Divider ───────────────────────────────────────────────────────────────────
-function Divider({ style = {} }: { style?: React.CSSProperties }) {
-  return <div style={{ height: "1px", background: T.border, margin: "32px 0", ...style }} />
-}
-
-// ─── Accent Pill ───────────────────────────────────────────────────────────────
-function Pill({ label, color = T.blue }: { label: string; color?: string }) {
-  return (
-    <span style={{
-      fontSize: "10px",
-      fontWeight: 700,
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      color,
-      background: `${color}14`,
-      padding: "3px 10px",
-      borderRadius: "100px",
-    }}>
-      {label}
-    </span>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 1 — COVER
-// ═══════════════════════════════════════════════════════════════════════════════
-function CoverPage() {
-  return (
-    <Page id="cover">
-      {/* Geometric background */}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        {/* Top-right large circle */}
-        <div style={{
-          position: "absolute", top: "-180px", right: "-180px",
-          width: "560px", height: "560px",
-          borderRadius: "50%",
-          background: "linear-gradient(135deg, rgba(37,99,235,0.06) 0%, rgba(124,58,237,0.05) 100%)",
-        }} />
-        {/* Bottom-left accent circle */}
-        <div style={{
-          position: "absolute", bottom: "-120px", left: "-100px",
-          width: "380px", height: "380px",
-          borderRadius: "50%",
-          background: "linear-gradient(135deg, rgba(13,148,136,0.05) 0%, rgba(37,99,235,0.04) 100%)",
-        }} />
-        {/* Grid lines subtle */}
-        <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.03 }} viewBox="0 0 794 1123">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <line key={`v${i}`} x1={i * 66} y1="0" x2={i * 66} y2="1123" stroke="#1E1E1E" strokeWidth="1" />
-          ))}
-          {Array.from({ length: 18 }).map((_, i) => (
-            <line key={`h${i}`} x1="0" y1={i * 62} x2="794" y2={i * 62} stroke="#1E1E1E" strokeWidth="1" />
-          ))}
-        </svg>
-      </div>
-
-      {/* Header strip */}
-      <div style={{
-        position: "absolute", top: 0, left: 0, right: 0,
-        height: "5px",
-        background: `linear-gradient(90deg, ${T.blue} 0%, ${T.purple} 35%, ${T.turquoise} 65%, ${T.orange} 100%)`,
-      }} />
-
-      {/* Logo / Brand mark top-left */}
-      <div style={{ position: "absolute", top: "48px", left: "56px", display: "flex", alignItems: "center", gap: "10px" }}>
-        <div style={{
-          width: "36px", height: "36px", borderRadius: "9px",
-          background: `linear-gradient(135deg, ${T.blue}, ${T.purple})`,
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <path d="M3 9L9 3L15 9L9 15L3 9Z" fill="white" fillOpacity="0.9" />
-            <path d="M9 5L13 9L9 13L5 9L9 5Z" fill="white" fillOpacity="0.5" />
-          </svg>
+      {(title || kicker) && (
+        <div className="title-block">
+          {kicker && <div className="kicker">{kicker}</div>}
+          {title && <h2>{title}</h2>}
         </div>
-        <div>
-          <div style={{ fontSize: "13px", fontWeight: 800, color: T.ink, letterSpacing: "-0.01em", fontFamily: "Manrope, sans-serif", lineHeight: 1.1 }}>
-            Gökkuşağı Yazılım
-          </div>
-          <div style={{ fontSize: "9px", color: T.muted, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 500 }}>
-            ERP & Digital Transformation
+      )}
+      {children}
+      <footer className="page-footer">
+        <span>
+          Prepared for the City of Cornwall & Cornwall–SDG Human Services
+        </span>
+        <span>
+          {String(number).padStart(2, "0")} / {TOTAL}
+        </span>
+      </footer>
+    </section>
+  )
+}
+
+function Stat({
+  value,
+  label,
+  note,
+  color = C.blue,
+  icon,
+}: {
+  value: string
+  label: string
+  note?: string
+  color?: string
+  icon: IconName
+}) {
+  return (
+    <article className="stat">
+      <div className="icon-box" style={{ color, background: `${color}12` }}>
+        <Icon name={icon} />
+      </div>
+      <strong style={{ color }}>{value}</strong>
+      <b>{label}</b>
+      {note && <small>{note}</small>}
+    </article>
+  )
+}
+
+function Card({
+  title,
+  children,
+  icon,
+  accent = C.blue,
+}: {
+  title: string
+  children: React.ReactNode
+  icon?: IconName
+  accent?: string
+}) {
+  return (
+    <article className="card" style={{ borderTopColor: accent }}>
+      {icon && (
+        <div
+          className="icon-box"
+          style={{ color: accent, background: `${accent}12` }}
+        >
+          <Icon name={icon} />
+        </div>
+      )}
+      <h3>{title}</h3>
+      <div className="card-copy">{children}</div>
+    </article>
+  )
+}
+
+function Source({
+  n,
+  children,
+  href,
+}: {
+  n: number
+  children: React.ReactNode
+  href: string
+}) {
+  return (
+    <li>
+      <a href={href} target="_blank" rel="noreferrer">
+        <sup>{n}</sup> {children}
+      </a>
+    </li>
+  )
+}
+
+function Cover() {
+  return (
+    <Page number={1} dark>
+      <div className="cover-grid" />
+      <div className="cover-orb orb-a" />
+      <div className="cover-orb orb-b" />
+      <div className="cover-top">
+        <div className="brand-lockup">
+          <span className="brand-mark large">P</span>
+          <div>
+            <b>PARISIEN MANOR</b>
+            <small>Housing stability initiative</small>
           </div>
         </div>
+        <span className="confidential">DISCUSSION DRAFT</span>
       </div>
-
-      {/* Confidential tag top-right */}
-      <div style={{ position: "absolute", top: "54px", right: "56px" }}>
-        <Pill label="Confidential" color={T.slate} />
-      </div>
-
-      {/* Main content */}
-      <div style={{ position: "absolute", top: "200px", left: "56px", right: "56px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "28px" }}>
-          <div style={{ width: "40px", height: "2px", background: T.blue }} />
-          <span style={{ fontSize: "10px", letterSpacing: "0.2em", color: T.blue, textTransform: "uppercase", fontWeight: 700, fontFamily: "Manrope, sans-serif" }}>
-            Kurumsal Yazılım Teklifi
-          </span>
+      <div className="cover-content">
+        <div className="kicker">
+          Council feasibility proposal · Cornwall, Ontario
         </div>
-
-        <h1 style={{
-          fontSize: "52px",
-          fontWeight: 800,
-          color: T.ink,
-          lineHeight: 1.05,
-          letterSpacing: "-0.035em",
-          margin: "0 0 8px",
-          fontFamily: "Manrope, sans-serif",
-          maxWidth: "580px",
-        }}>
-          Dijital Dönüşüm<br />
-          <span style={{ color: T.blue }}>& ERP Çözümleri</span><br />
-          Teklifi
+        <h1>
+          A front door.
+          <br />A pathway.
+          <br />
+          <span>A home that lasts.</span>
         </h1>
-
-        <p style={{
-          fontSize: "15px",
-          color: T.slate,
-          lineHeight: 1.7,
-          margin: "24px 0 0",
-          maxWidth: "480px",
-          fontWeight: 400,
-        }}>
-          Kuruluşunuzun dijital geleceğini şekillendirmek için kapsamlı
-          kurumsal kaynak planlaması ve teknoloji dönüşüm stratejisi.
+        <p>
+          Three-step shelter, transition and housing-stability program using an
+          existing community asset to move people from homelessness toward
+          permanent housing.
         </p>
       </div>
+      <div className="cover-ask">
+        <div>
+          <small>Decision requested</small>
+          <b>Authorize a 30-day feasibility and validation phase</b>
+        </div>
+        <Icon name="arrow" size={28} />
+      </div>
+      <div className="cover-meta">
+        <div>
+          <small>Prepared for</small>
+          <b>Mayor, Council, CAO & Human Services</b>
+        </div>
+        <div>
+          <small>Prepared by</small>
+          <b>Bruno Grenon · Resident proposal</b>
+        </div>
+        <div>
+          <small>Issue date</small>
+          <b>08 November 2026 · Draft for review</b>
+        </div>
+      </div>
+    </Page>
+  )
+}
 
-      {/* Bottom info block */}
-      <div style={{
-        position: "absolute",
-        bottom: "80px",
-        left: "56px",
-        right: "56px",
-      }}>
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1px 1fr 1px 1fr",
-          gap: "0",
-          background: T.surface,
-          borderRadius: "16px",
-          border: `1px solid ${T.border}`,
-          overflow: "hidden",
-        }}>
+function Executive() {
+  return (
+    <Page
+      number={2}
+      kicker="Executive brief"
+      title="One property. Three steps. One measurable outcome."
+    >
+      <div className="lead">
+        Cornwall has a documented shortage of deeply affordable and supportive
+        housing. Parisien Manor can be tested as a practical bridge between
+        crisis response and permanent housing—without presenting an unvalidated
+        concept as a finished municipal program.
+      </div>
+      <div className="three-cols">
+        <Card title="The need" icon="people" accent={C.orange}>
+          <p>
+            By 2024, Cornwall’s By-Name List had identified <b>228 people</b>,
+            including <b>77 experiencing chronic homelessness</b>.<sup>1</sup>
+          </p>
+        </Card>
+        <Card title="The intervention" icon="home" accent={C.blue}>
+          <p>
+            A staged model: immediate welcome space, private transition rooms,
+            then permanent or supported housing with 12 months of aftercare.
+          </p>
+        </Card>
+        <Card title="The decision" icon="target" accent={C.teal}>
+          <p>
+            Direct staff to validate life safety, legal structure, operating
+            costs, partnerships and funding, then return with a costed
+            implementation report.
+          </p>
+        </Card>
+      </div>
+      <div className="decision-strip">
+        <div className="decision-num">30</div>
+        <div>
+          <b>days to validate the model</b>
+          <p>
+            No beds open until Fire, Building, Legal, Finance and Human Services
+            sign-offs are complete.
+          </p>
+        </div>
+        <div className="decision-tags">
+          <span>Safety first</span>
+          <span>Evidence-led</span>
+          <span>Resident-informed</span>
+        </div>
+      </div>
+      <div className="two-cols split">
+        <div>
+          <h3 className="section-label">What this proposal is</h3>
+          <ul className="check-list">
+            {[
+              "A structured pathway out of homelessness",
+              "A feasibility case grounded in official public records",
+              "A platform for municipal and community co-design",
+              "A measurable pilot with explicit stop/go gates",
+            ].map((x) => (
+              <li key={x}>
+                <Icon name="check" size={15} />
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="section-label">What it is not</h3>
+          <ul className="plain-list">
+            <li>Not a building-code or fire-capacity determination</li>
+            <li>Not legal advice or a final occupancy agreement</li>
+            <li>Not a claim that all operating costs are incremental</li>
+            <li>Not a substitute for permanent housing investment</li>
+          </ul>
+        </div>
+      </div>
+      <ol className="source-inline">
+        <Source n={1} href={sources.needs}>
+          City of Cornwall Housing Needs Assessment, 16 June 2025, p. 11.
+        </Source>
+      </ol>
+    </Page>
+  )
+}
+
+function Evidence() {
+  return (
+    <Page
+      number={3}
+      kicker="The local case for action"
+      title="Cornwall’s housing pressure is documented—not anecdotal."
+    >
+      <div className="stat-grid">
+        <Stat
+          value="228"
+          label="people identified on the By-Name List"
+          note="Cumulative identification as of 2024"
+          icon="people"
+          color={C.orange}
+        />
+        <Stat
+          value="77"
+          label="classified as chronically homeless"
+          note="2024 By-Name List"
+          icon="clock"
+          color={C.purple}
+        />
+        <Stat
+          value="2,530"
+          label="households in core housing need"
+          note="12% of Cornwall households, 2021"
+          icon="home"
+          color={C.blue}
+        />
+        <Stat
+          value="82%+"
+          label="of core-need households were renters"
+          note="Disproportionate tenure impact"
+          icon="chart"
+          color={C.teal}
+        />
+      </div>
+      <div className="two-cols evidence-row">
+        <div className="chart-card">
+          <div className="chart-head">
+            <div>
+              <small>Housing system pressure</small>
+              <h3>From affordability stress to homelessness</h3>
+            </div>
+            <span>Official records</span>
+          </div>
           {[
-            { label: "Hazırlayan", value: "Gökkuşağı Yazılım A.Ş." },
-            { label: "Tarih", value: "20 Temmuz 2026" },
-            { label: "Teklif No", value: "GY-2026-0847" },
-          ].map((item, i) => (
-            <React.Fragment key={item.label}>
-              {i > 0 && <div style={{ background: T.border }} />}
-              <div style={{ padding: "24px 28px" }}>
-                <div style={{ fontSize: "9px", letterSpacing: "0.12em", color: T.faint, textTransform: "uppercase", fontWeight: 600, marginBottom: "6px" }}>
-                  {item.label}
-                </div>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif" }}>
-                  {item.value}
-                </div>
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-
-      {/* Decorative large number */}
-      <div style={{
-        position: "absolute",
-        bottom: "200px",
-        right: "40px",
-        fontSize: "280px",
-        fontWeight: 900,
-        color: T.ink,
-        opacity: 0.025,
-        lineHeight: 1,
-        fontFamily: "Manrope, sans-serif",
-        letterSpacing: "-0.05em",
-        userSelect: "none",
-      }}>
-        01
-      </div>
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 2 — TABLE OF CONTENTS + EXECUTIVE SUMMARY
-// ═══════════════════════════════════════════════════════════════════════════════
-function TableOfContentsPage() {
-  const sections = [
-    { num: "01", title: "Şirket Profili", sub: "Gökkuşağı Yazılım Hakkında", page: "03" },
-    { num: "02", title: "Çözüm Mimarisi", sub: "ERP Modülleri & Platform", page: "04" },
-    { num: "03", title: "Dijital Dönüşüm Yol Haritası", sub: "Uygulama Süreci", page: "05" },
-    { num: "04", title: "Fiyatlandırma", sub: "Modül & Lisans Paketleri", page: "06" },
-    { num: "05", title: "Neden Gökkuşağı?", sub: "Rekabet Avantajları", page: "07" },
-    { num: "06", title: "Referanslar & Başarı Hikayeleri", sub: "Müşteri Deneyimleri", page: "08" },
-    { num: "07", title: "İletişim & Sonraki Adımlar", sub: "Proje Başlangıç Süreci", page: "09" },
-  ]
-
-  return (
-    <Page>
-      {/* Left accent bar */}
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "5px", background: `linear-gradient(180deg, ${T.blue} 0%, ${T.purple} 50%, ${T.turquoise} 100%)` }} />
-
-      <div style={{ padding: "64px 56px 64px 72px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "64px", minHeight: "1123px" }}>
-        {/* Left: TOC */}
-        <div>
-          <SectionTag label="İçindekiler" />
-          <PageHeading title="Teklif Kapsamı" />
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
-            {sections.map((s, i) => (
-              <div key={s.num} style={{
-                padding: "18px 0",
-                borderBottom: i < sections.length - 1 ? `1px solid ${T.border}` : "none",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "16px",
-                cursor: "default",
-              }}>
-                <span style={{ fontSize: "10px", fontWeight: 800, color: T.blue, fontFamily: "Manrope, sans-serif", minWidth: "20px", marginTop: "1px" }}>
-                  {s.num}
-                </span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif" }}>{s.title}</div>
-                  <div style={{ fontSize: "11px", color: T.muted, marginTop: "2px" }}>{s.sub}</div>
-                </div>
-                <span style={{ fontSize: "11px", color: T.faint, fontWeight: 500, marginTop: "1px" }}>{s.page}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Executive Summary */}
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <SectionTag label="Yönetici Özeti" color={T.purple} />
-          <PageHeading title="Neden Şimdi?" subtitle="Dijital dönüşüm bir seçenek değil, stratejik zorunluluktur." />
-
-          <p style={{ fontSize: "12.5px", color: T.slate, lineHeight: 1.75, margin: "0 0 24px" }}>
-            Küresel rekabetin hızlandığı, tedarik zincirlerinin karmaşıklaştığı ve müşteri beklentilerinin
-            sürekli evrildiği bu dönemde, kurumsal süreçlerin entegre, akıllı ve ölçeklenebilir bir
-            platform üzerinde yönetilmesi kritik bir avantaj kaynağı haline gelmiştir.
-          </p>
-
-          {/* Quote block */}
-          <div style={{
-            background: T.surface,
-            borderRadius: "16px",
-            padding: "24px",
-            marginBottom: "28px",
-            borderLeft: `3px solid ${T.purple}`,
-          }}>
-            <p style={{ fontSize: "13px", fontStyle: "italic", color: T.navy, lineHeight: 1.7, margin: "0 0 12px", fontWeight: 500 }}>
-              "Gökkuşağı ERP platformu, operasyonel verimliliğimizi %40 artırırken
-              maliyetlerimizi %28 oranında düşürdü. Yatırımın geri dönüşü ilk 14 ayda gerçekleşti."
-            </p>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: `linear-gradient(135deg, ${T.purple}, ${T.blue})` }} />
+            ["Renters spending >30% on shelter", 34.7, "34.7%"],
+            ["Core need concentrated in 1-person households", 91.5, "91.5%"],
+            ["2024 rental vacancy rate", 2.7, "2.7%"],
+          ].map(([label, width, val], i) => (
+            <div className="bar-row" key={String(label)}>
               <div>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif" }}>Mehmet Arslan</div>
-                <div style={{ fontSize: "10px", color: T.muted }}>CFO, Türkiye İmalat Grubu</div>
+                <span>{label}</span>
+                <b>{val}</b>
+              </div>
+              <div className="bar-track">
+                <span
+                  style={{
+                    width: `${width}%`,
+                    background: [C.blue, C.purple, C.orange][i],
+                  }}
+                />
               </div>
             </div>
-          </div>
-
-          <p style={{ fontSize: "12.5px", color: T.slate, lineHeight: 1.75, margin: "0 0 24px" }}>
-            Bu teklifle, kuruluşunuza özel tasarlanmış bir ERP ekosistemi sunuyoruz. Finans yönetiminden
-            tedarik zincirine, üretim planlamasından müşteri ilişkilerine kadar tüm süreçlerinizi
-            tek bir entegre platformda birleştiriyoruz.
-          </p>
-
-          <div style={{ display: "flex", gap: "12px", marginTop: "auto" }}>
-            {[
-              { val: "12+", desc: "Yıl Deneyim" },
-              { val: "340+", desc: "Kurumsal Müşteri" },
-              { val: "99.97%", desc: "Çalışma Süresi" },
-            ].map(item => (
-              <div key={item.val} style={{
-                flex: 1,
-                background: T.surface,
-                borderRadius: "12px",
-                padding: "16px",
-                textAlign: "center",
-                border: `1px solid ${T.border}`,
-              }}>
-                <div style={{ fontSize: "22px", fontWeight: 800, color: T.blue, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.03em" }}>{item.val}</div>
-                <div style={{ fontSize: "10px", color: T.muted, marginTop: "4px" }}>{item.desc}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={2} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 3 — COMPANY PROFILE
-// ═══════════════════════════════════════════════════════════════════════════════
-function CompanyProfilePage() {
-  return (
-    <Page>
-      {/* Subtle background pattern top-right */}
-      <div style={{ position: "absolute", top: "-60px", right: "-60px", width: "300px", height: "300px", borderRadius: "50%", background: `radial-gradient(circle, ${T.turquoise}0A 0%, transparent 70%)` }} />
-
-      <div style={{ padding: "64px 56px 80px", minHeight: "1023px" }}>
-        <SectionTag label="Şirket Profili" color={T.turquoise} />
-        <PageHeading
-          title="Gökkuşağı Yazılım A.Ş."
-          subtitle="2014 yılında kurulan şirketimiz, Türkiye ve bölge genelinde kurumsal dijital dönüşümün öncü sağlayıcısıdır."
-        />
-
-        {/* Stats row */}
-        <div style={{ display: "flex", gap: "12px", marginBottom: "40px" }}>
-          <StatCard value="340+" label="Kurumsal Müşteri" color={T.blue} icon="🏢" />
-          <StatCard value="₺2.8B+" label="Toplam İşlem Hacmi" color={T.purple} icon="💰" />
-          <StatCard value="12" label="Ülkede Operasyon" color={T.turquoise} icon="🌍" />
-          <StatCard value="480" label="Uzman Çalışan" color={T.orange} icon="👥" />
-        </div>
-
-        {/* Two-column detail */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "40px", marginBottom: "40px" }}>
-          <div>
-            <h3 style={{ fontSize: "16px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.01em", marginTop: 0, marginBottom: "12px" }}>
-              Misyonumuz
-            </h3>
-            <p style={{ fontSize: "12.5px", color: T.slate, lineHeight: 1.75, margin: 0 }}>
-              İşletmelerin operasyonel potansiyelini en üst düzeye çıkarmak için uçtan uca
-              dijital dönüşüm çözümleri sunmak. Her müşterimizin benzersiz ihtiyaçlarını
-              anlayarak, sektöre özgü ERP yapılandırmaları geliştiriyoruz.
-            </p>
-
-            <Divider style={{ margin: "24px 0" }} />
-
-            <h3 style={{ fontSize: "16px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.01em", marginTop: 0, marginBottom: "12px" }}>
-              Vizyonumuz
-            </h3>
-            <p style={{ fontSize: "12.5px", color: T.slate, lineHeight: 1.75, margin: 0 }}>
-              2030 yılına kadar Orta Doğu ve Orta Asya'nın en güvenilir kurumsal
-              yazılım ekosistemi olmak; yapay zeka, bulut ve IoT entegrasyonuyla
-              sektörü yeniden tanımlamak.
-            </p>
-          </div>
-
-          <div>
-            <h3 style={{ fontSize: "16px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.01em", marginTop: 0, marginBottom: "16px" }}>
-              Temel Yetkinlikler
-            </h3>
-            {[
-              { label: "ERP Uygulama & Danışmanlık", pct: 95 },
-              { label: "Bulut Altyapı & DevOps", pct: 88 },
-              { label: "Yapay Zeka & Analitik", pct: 82 },
-              { label: "Siber Güvenlik", pct: 90 },
-              { label: "Sektörel Özelleştirme", pct: 97 },
-            ].map(item => (
-              <div key={item.label} style={{ marginBottom: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                  <span style={{ fontSize: "11.5px", color: T.slate, fontWeight: 500 }}>{item.label}</span>
-                  <span style={{ fontSize: "11px", color: T.blue, fontWeight: 700 }}>{item.pct}%</span>
-                </div>
-                <div style={{ height: "4px", background: T.surfaceDeep, borderRadius: "2px", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${item.pct}%`, background: `linear-gradient(90deg, ${T.blue}, ${T.purple})`, borderRadius: "2px" }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Divider />
-
-        {/* Awards / Certifications */}
-        <div>
-          <h3 style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginBottom: "16px" }}>
-            Sertifikasyonlar & Akreditasyonlar
-          </h3>
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {[
-              { label: "ISO 27001", sub: "Bilgi Güvenliği" },
-              { label: "ISO 9001", sub: "Kalite Yönetimi" },
-              { label: "Microsoft Gold", sub: "Partner" },
-              { label: "SAP Certified", sub: "Entegrasyon" },
-              { label: "AWS Partner", sub: "Advanced Tier" },
-              { label: "Azure Expert", sub: "MSP" },
-            ].map(cert => (
-              <div key={cert.label} style={{
-                background: T.surface,
-                border: `1px solid ${T.border}`,
-                borderRadius: "10px",
-                padding: "10px 16px",
-                textAlign: "center",
-              }}>
-                <div style={{ fontSize: "11px", fontWeight: 800, color: T.ink, fontFamily: "Manrope, sans-serif" }}>{cert.label}</div>
-                <div style={{ fontSize: "9px", color: T.muted, marginTop: "2px" }}>{cert.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={3} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 4 — SOLUTION ARCHITECTURE
-// ═══════════════════════════════════════════════════════════════════════════════
-function SolutionPage() {
-  const modules = [
-    { icon: "📊", title: "Finans & Muhasebe", desc: "Genel muhasebe, bütçe yönetimi, nakit akışı analizi ve finansal raporlama.", accent: T.blue },
-    { icon: "🏭", title: "Üretim & MES", desc: "Üretim planlaması, kapasite yönetimi, kalite kontrolü ve OEE takibi.", accent: T.purple },
-    { icon: "🔗", title: "Tedarik Zinciri", desc: "Satın alma, stok optimizasyonu, tedarikçi yönetimi ve lojistik planlaması.", accent: T.turquoise },
-    { icon: "👥", title: "İnsan Kaynakları", desc: "Bordro, performans yönetimi, yetenek gelişimi ve organizasyon planlaması.", accent: T.orange },
-    { icon: "🤝", title: "CRM & Satış", desc: "Müşteri yönetimi, satış pipeline, teklif-sipariş döngüsü ve servis yönetimi.", accent: T.blue },
-    { icon: "📈", title: "BI & Analitik", desc: "Gerçek zamanlı dashboard, öngörüsel analitik, KPI takibi ve raporlama.", accent: T.purple },
-    { icon: "☁️", title: "Bulut Altyapı", desc: "Çoklu bulut mimarisi, otomatik ölçekleme ve %99.99 erişilebilirlik garantisi.", accent: T.turquoise },
-    { icon: "🔒", title: "Güvenlik & Uyumluluk", desc: "Çok katmanlı güvenlik, KVKK uyumu, rol tabanlı erişim ve denetim izi.", accent: T.orange },
-  ]
-
-  return (
-    <Page>
-      <div style={{ position: "absolute", top: 0, right: 0, width: "200px", height: "200px", background: `radial-gradient(circle at top right, ${T.blue}08, transparent 70%)` }} />
-
-      <div style={{ padding: "64px 56px 80px" }}>
-        <SectionTag label="Çözüm Mimarisi" color={T.blue} />
-        <PageHeading
-          title="Entegre ERP Platformu"
-          subtitle="Modüler ve ölçeklenebilir mimari — ihtiyacınız olan modülleri seçin, büyüdükçe genişletin."
-        />
-
-        {/* Platform badge */}
-        <div style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "8px",
-          background: `linear-gradient(135deg, ${T.blue}12, ${T.purple}10)`,
-          border: `1px solid ${T.blue}25`,
-          borderRadius: "12px",
-          padding: "10px 20px",
-          marginBottom: "32px",
-        }}>
-          <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: T.turquoise }} />
-          <span style={{ fontSize: "11px", fontWeight: 700, color: T.navy, fontFamily: "Manrope, sans-serif" }}>
-            GökkuşağıOS™ Platform v7 — Yapay Zeka Destekli Kurumsal ERP Ekosistemi
-          </span>
-        </div>
-
-        {/* Modules grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "12px", marginBottom: "36px" }}>
-          {modules.map(m => (
-            <FeatureCard key={m.title} icon={m.icon} title={m.title} desc={m.desc} accent={m.accent} />
           ))}
-        </div>
-
-        {/* Integration strip */}
-        <div style={{
-          background: T.surface,
-          borderRadius: "16px",
-          border: `1px solid ${T.border}`,
-          padding: "24px 28px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "20px",
-        }}>
-          <div>
-            <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginBottom: "4px" }}>
-              Açık Entegrasyon Mimarisi
-            </div>
-            <div style={{ fontSize: "11.5px", color: T.slate, lineHeight: 1.6 }}>
-              REST API, webhook, EDI ve özel konnektörler ile mevcut sistemlerinize sorunsuz entegrasyon.
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            {["SAP", "Oracle", "Salesforce", "Power BI", "Azure AD"].map(brand => (
-              <span key={brand} style={{
-                fontSize: "9px",
-                fontWeight: 700,
-                color: T.slate,
-                background: T.bg,
-                border: `1px solid ${T.borderMed}`,
-                borderRadius: "6px",
-                padding: "4px 8px",
-              }}>{brand}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={4} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 5 — DIGITAL TRANSFORMATION ROADMAP
-// ═══════════════════════════════════════════════════════════════════════════════
-function RoadmapPage() {
-  const phases = [
-    {
-      num: "01",
-      title: "Keşif & Analiz",
-      duration: "Hafta 1–4",
-      color: T.blue,
-      items: ["Mevcut süreç analizi", "Gereksinim toplama", "Mimari tasarım", "Paydaş görüşmeleri"],
-    },
-    {
-      num: "02",
-      title: "Yapılandırma & Pilot",
-      duration: "Hafta 5–16",
-      color: T.purple,
-      items: ["Temel modül kurulumu", "Veri migrasyonu", "Pilot kullanıcı grubu", "UAT testleri"],
-    },
-    {
-      num: "03",
-      title: "Canlı Geçiş",
-      duration: "Hafta 17–20",
-      color: T.turquoise,
-      items: ["Go-live planlaması", "Tam veri migrasyonu", "Kullanıcı eğitimleri", "Destek yoğunlaştırma"],
-    },
-    {
-      num: "04",
-      title: "Optimizasyon",
-      duration: "Ay 6–12",
-      color: T.orange,
-      items: ["Performans analizi", "Süreç iyileştirme", "İleri modül aktivasyonu", "KPI raporlama"],
-    },
-  ]
-
-  return (
-    <Page>
-      <div style={{ position: "absolute", bottom: "100px", left: "-80px", width: "280px", height: "280px", borderRadius: "50%", background: `radial-gradient(circle, ${T.orange}07, transparent 70%)` }} />
-
-      <div style={{ padding: "64px 56px 80px" }}>
-        <SectionTag label="Uygulama Yol Haritası" color={T.orange} />
-        <PageHeading
-          title="Dijital Dönüşüm Süreci"
-          subtitle="Kanıtlanmış 4 aşamalı metodoloji ile risksiz, öngörülebilir ve başarılı geçiş."
-        />
-
-        {/* Timeline */}
-        <div style={{ position: "relative", marginBottom: "48px" }}>
-          {/* Connecting line */}
-          <div style={{
-            position: "absolute",
-            top: "28px",
-            left: "28px",
-            right: "28px",
-            height: "2px",
-            background: `linear-gradient(90deg, ${T.blue}, ${T.purple}, ${T.turquoise}, ${T.orange})`,
-            zIndex: 0,
-          }} />
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "20px", position: "relative", zIndex: 1 }}>
-            {phases.map((phase) => (
-              <div key={phase.num}>
-                {/* Phase dot */}
-                <div style={{
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  background: `${phase.color}15`,
-                  border: `2px solid ${phase.color}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: "16px",
-                  fontSize: "13px",
-                  fontWeight: 800,
-                  color: phase.color,
-                  fontFamily: "Manrope, sans-serif",
-                  backgroundColor: "#fff",
-                }}>
-                  {phase.num}
-                </div>
-                <div style={{
-                  background: T.surface,
-                  borderRadius: "14px",
-                  border: `1px solid ${T.border}`,
-                  padding: "20px",
-                  borderTop: `3px solid ${phase.color}`,
-                }}>
-                  <div style={{ fontSize: "8px", letterSpacing: "0.12em", color: phase.color, textTransform: "uppercase", fontWeight: 700, marginBottom: "6px" }}>
-                    {phase.duration}
-                  </div>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginBottom: "12px", lineHeight: 1.2 }}>
-                    {phase.title}
-                  </div>
-                  <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                    {phase.items.map(item => (
-                      <li key={item} style={{ fontSize: "10.5px", color: T.slate, marginBottom: "6px", display: "flex", gap: "6px", alignItems: "flex-start" }}>
-                        <span style={{ color: phase.color, marginTop: "1px", flexShrink: 0 }}>▸</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Divider />
-
-        {/* Key metrics grid */}
-        <div>
-          <h3 style={{ fontSize: "15px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginTop: 0, marginBottom: "20px" }}>
-            Başarı Metrikleri & Beklenen Sonuçlar
-          </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
-            {[
-              { metric: "↓ 30%", label: "Operasyonel Maliyet", color: T.blue },
-              { metric: "↑ 45%", label: "Veri Görünürlüğü", color: T.purple },
-              { metric: "↓ 60%", label: "Manuel Süreçler", color: T.turquoise },
-              { metric: "↑ 35%", label: "Çalışan Verimliliği", color: T.orange },
-            ].map(item => (
-              <div key={item.label} style={{
-                background: T.bg,
-                border: `1px solid ${T.border}`,
-                borderRadius: "12px",
-                padding: "20px",
-                textAlign: "center",
-              }}>
-                <div style={{ fontSize: "24px", fontWeight: 800, color: item.color, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.03em" }}>
-                  {item.metric}
-                </div>
-                <div style={{ fontSize: "10px", color: T.muted, marginTop: "6px", lineHeight: 1.4 }}>{item.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Methodology note */}
-        <div style={{
-          marginTop: "28px",
-          padding: "20px 24px",
-          background: `${T.blue}08`,
-          borderRadius: "12px",
-          border: `1px solid ${T.blue}20`,
-          display: "flex",
-          gap: "14px",
-          alignItems: "flex-start",
-        }}>
-          <div style={{ fontSize: "18px", flexShrink: 0 }}>💡</div>
-          <p style={{ fontSize: "11.5px", color: T.navy, lineHeight: 1.7, margin: 0, fontWeight: 500 }}>
-            Metodolojimiz PMI standartları ve SAFe Agile çerçevesi üzerine inşa edilmiştir.
-            Proje süresince haftalık ilerleme raporları ve aylık yönetim sunumları yapılmaktadır.
+          <p className="fine">
+            The first two percentages describe different populations and should
+            not be added together. Vacancy is shown on the same visual scale
+            only for context.
           </p>
         </div>
+        <div className="callout-stack">
+          <div className="quote-card">
+            <b>“Limited availability of interim or ‘bridge’ housing”</b>
+            <p>
+              was identified by participants as a major gap in Cornwall’s
+              housing system.<sup>2</sup>
+            </p>
+          </div>
+          <div className="mini-fact">
+            <span>$1,000</span>
+            <div>
+              <b>median rent</b>
+              <small>reported for 2024 in the 2025 needs assessment</small>
+            </div>
+          </div>
+          <div className="mini-fact">
+            <span>446</span>
+            <div>
+              <b>households on the community-housing waitlist</b>
+              <small>
+                April 2023; a single adult waited 4.3 years on average
+              </small>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <RunningFooter page={5} total={9} />
+      <div className="historical-note">
+        <Icon name="document" />
+        <p>
+          <b>Historical baseline:</b> the 2021 enumeration counted 77 people; 39
+          of 55 surveyed on count day were added to the By-Name List.
+          Enumeration is a point-in-time snapshot, while the BNL is a dynamic
+          system list—these figures are not directly comparable.<sup>3</sup>
+        </p>
+      </div>
+      <ol className="source-inline">
+        <Source n={2} href={sources.needs}>
+          Housing Needs Assessment, pp. 10–12.
+        </Source>
+        <Source n={3} href={sources.enumeration}>
+          Cornwall–SDG Homelessness Enumeration Results, 2021.
+        </Source>
+      </ol>
     </Page>
   )
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 6 — PRICING TABLE
-// ═══════════════════════════════════════════════════════════════════════════════
-function PricingPage() {
-  const plans = [
+function Model() {
+  const steps = [
     {
-      name: "Başlangıç",
-      tagline: "KOBİ'ler için ideal",
-      price: "₺48.000",
-      period: "/ yıl",
-      color: T.turquoise,
-      highlight: false,
-      users: "25 kullanıcı",
-      modules: ["Finans & Muhasebe", "Tedarik Zinciri", "CRM Temel", "E-Posta Desteği"],
-      note: null,
+      n: "01",
+      title: "Welcome",
+      duration: "Up to 6 months",
+      color: C.blue,
+      desc: "Low-barrier entry, safe sleeping, meals, storage and intensive case planning.",
+      list: [
+        "ID and income stabilization",
+        "Health and service connections",
+        "Individual participation plan",
+      ],
     },
     {
-      name: "Kurumsal",
-      tagline: "Büyüyen işletmeler",
-      price: "₺144.000",
-      period: "/ yıl",
-      color: T.blue,
-      highlight: true,
-      users: "100 kullanıcı",
-      modules: ["Tüm Başlangıç Modülleri", "Üretim & MES", "İnsan Kaynakları", "BI & Analitik", "7/24 Telefon Desteği"],
-      note: "En Popüler",
+      n: "02",
+      title: "Practice living",
+      duration: "3–6 months",
+      color: C.purple,
+      desc: "Private rooms where residents build the routines needed to sustain a tenancy.",
+      list: [
+        "Budget and household skills",
+        "Active housing search",
+        "Graduation reviews",
+      ],
     },
     {
-      name: "Enterprise+",
-      tagline: "Büyük ölçekli kuruluşlar",
-      price: "Özel",
-      period: "fiyatlandırma",
-      color: T.purple,
-      highlight: false,
-      users: "Sınırsız kullanıcı",
-      modules: ["Tüm Kurumsal Modüller", "Yapay Zeka & Tahminleme", "Özel Entegrasyonlar", "Dedicated Destek Ekibi", "SLA Garantisi"],
-      note: null,
+      n: "03",
+      title: "Move-on",
+      duration: "12-month aftercare",
+      color: C.teal,
+      desc: "Warm hand-off to independent, rent-geared-to-income or supportive housing.",
+      list: ["Landlord liaison", "Move-in assistance", "Retention check-ins"],
     },
   ]
-
-  const lineItems = [
-    { item: "Lisans Ücreti (Kurumsal, 100 Kullanıcı)", unit: "Yıllık", qty: 1, unit_price: "₺144.000", total: "₺144.000" },
-    { item: "Uygulama & Danışmanlık", unit: "Adam-Gün", qty: 80, unit_price: "₺3.500", total: "₺280.000" },
-    { item: "Veri Migrasyonu", unit: "Götürü Bedel", qty: 1, unit_price: "₺45.000", total: "₺45.000" },
-    { item: "Kullanıcı Eğitimi (5 Gün)", unit: "Grup", qty: 3, unit_price: "₺18.000", total: "₺54.000" },
-    { item: "Teknik Altyapı (Azure Bulut)", unit: "Aylık", qty: 12, unit_price: "₺8.200", total: "₺98.400" },
-    { item: "Yıllık Bakım & Destek", unit: "Yıllık", qty: 1, unit_price: "₺36.000", total: "₺36.000" },
-  ]
-
   return (
-    <Page>
-      <div style={{ padding: "64px 56px 80px" }}>
-        <SectionTag label="Fiyatlandırma" color={T.blue} />
-        <PageHeading title="Şeffaf Fiyatlandırma" subtitle="Gizli ücret yok. Tüm paketlerde kurulum desteği dahil." />
-
-        {/* Plan cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px", marginBottom: "48px" }}>
-          {plans.map(plan => (
-            <div key={plan.name} style={{
-              borderRadius: "20px",
-              padding: "28px",
-              background: plan.highlight ? `linear-gradient(160deg, ${T.blue} 0%, #1D4ED8 100%)` : T.surface,
-              border: plan.highlight ? "none" : `1px solid ${T.border}`,
-              position: "relative",
-              boxShadow: plan.highlight ? "0 20px 60px rgba(37,99,235,0.25)" : "none",
-            }}>
-              {plan.note && (
-                <div style={{
-                  position: "absolute",
-                  top: "-12px",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  background: T.orange,
-                  color: "#fff",
-                  fontSize: "9px",
-                  fontWeight: 700,
-                  letterSpacing: "0.1em",
-                  padding: "4px 12px",
-                  borderRadius: "100px",
-                  textTransform: "uppercase",
-                }}>
-                  {plan.note}
-                </div>
-              )}
-              <div style={{ marginBottom: "20px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: plan.highlight ? "rgba(255,255,255,0.7)" : T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "6px" }}>
-                  {plan.name}
-                </div>
-                <div style={{ fontSize: "11px", color: plan.highlight ? "rgba(255,255,255,0.6)" : T.slate }}>{plan.tagline}</div>
-              </div>
-              <div style={{ marginBottom: "24px" }}>
-                <span style={{ fontSize: "28px", fontWeight: 800, color: plan.highlight ? "#fff" : plan.color, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.03em" }}>
-                  {plan.price}
-                </span>
-                <span style={{ fontSize: "11px", color: plan.highlight ? "rgba(255,255,255,0.6)" : T.muted, marginLeft: "4px" }}>{plan.period}</span>
-              </div>
-              <div style={{ fontSize: "10px", color: plan.highlight ? "rgba(255,255,255,0.7)" : T.muted, marginBottom: "12px" }}>
-                {plan.users}
-              </div>
-              <div style={{ height: "1px", background: plan.highlight ? "rgba(255,255,255,0.15)" : T.border, marginBottom: "16px" }} />
-              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                {plan.modules.map(mod => (
-                  <li key={mod} style={{
-                    fontSize: "11px",
-                    color: plan.highlight ? "rgba(255,255,255,0.85)" : T.slate,
-                    padding: "5px 0",
-                    display: "flex",
-                    gap: "8px",
-                    alignItems: "center",
-                  }}>
-                    <span style={{ color: plan.highlight ? T.turquoise : plan.color, fontSize: "10px" }}>✓</span>
-                    {mod}
+    <Page
+      number={4}
+      kicker="Proposed service model"
+      title="A staged pathway, not a permanent shelter."
+    >
+      <div className="pathway">
+        {steps.map((s, i) => (
+          <React.Fragment key={s.n}>
+            <article
+              className="step-card"
+              style={{ "--accent": s.color } as React.CSSProperties}
+            >
+              <div className="step-num">{s.n}</div>
+              <span className="step-duration">{s.duration}</span>
+              <h3>{s.title}</h3>
+              <p>{s.desc}</p>
+              <ul>
+                {s.list.map((x) => (
+                  <li key={x}>
+                    <Icon name="check" size={14} />
+                    {x}
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Detailed breakdown table */}
-        <div>
-          <h3 style={{ fontSize: "14px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginTop: 0, marginBottom: "16px" }}>
-            Detaylı Maliyet Analizi — Kurumsal Paket Örneği
-          </h3>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: T.ink }}>
-                {["Hizmet Kalemi", "Birim", "Adet", "Birim Fiyat", "Toplam"].map((h, i) => (
-                  <th key={h} style={{
-                    padding: "12px 14px",
-                    fontSize: "9px",
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    color: "rgba(255,255,255,0.7)",
-                    fontWeight: 700,
-                    textAlign: i === 0 ? "left" : "right",
-                  }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {lineItems.map((row, i) => (
-                <tr key={row.item} style={{ background: i % 2 === 0 ? "#fff" : T.surface }}>
-                  <td style={{ padding: "11px 14px", fontSize: "11px", color: T.navy, fontWeight: 500 }}>{row.item}</td>
-                  <td style={{ padding: "11px 14px", fontSize: "11px", color: T.muted, textAlign: "right" }}>{row.unit}</td>
-                  <td style={{ padding: "11px 14px", fontSize: "11px", color: T.muted, textAlign: "right" }}>{row.qty}</td>
-                  <td style={{ padding: "11px 14px", fontSize: "11px", color: T.slate, textAlign: "right" }}>{row.unit_price}</td>
-                  <td style={{ padding: "11px 14px", fontSize: "12px", color: T.ink, fontWeight: 700, textAlign: "right", fontFamily: "Manrope, sans-serif" }}>{row.total}</td>
-                </tr>
-              ))}
-              <tr style={{ background: T.ink }}>
-                <td colSpan={4} style={{ padding: "14px", fontSize: "11px", fontWeight: 700, color: "rgba(255,255,255,0.8)", letterSpacing: "0.05em" }}>
-                  TOPLAM (KDV HARİÇ)
-                </td>
-                <td style={{ padding: "14px", fontSize: "16px", fontWeight: 800, color: T.turquoise, textAlign: "right", fontFamily: "Manrope, sans-serif", letterSpacing: "-0.02em" }}>
-                  ₺657.400
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div style={{ fontSize: "10px", color: T.faint, marginTop: "10px" }}>
-            * KDV oranı %20 olarak uygulanır. Fiyatlar belirtilen teklif tarihi itibarıyla geçerlidir.
-            Ödeme koşulları müzakereye açıktır.
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={6} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 7 — WHY US / DIFFERENTIATORS
-// ═══════════════════════════════════════════════════════════════════════════════
-function WhyUsPage() {
-  const differentiators = [
-    {
-      icon: "⚡",
-      title: "Hız & Çeviklik",
-      desc: "Sektör ortalamasının 2.4 katı hızında uygulama. Agile metodoloji ile değişen gereksinimlere anlık adaptasyon.",
-      color: T.blue,
-    },
-    {
-      icon: "🧠",
-      title: "Yapay Zeka Entegrasyonu",
-      desc: "Yerleşik ML modelleri ile talep tahmini, anomali tespiti ve akıllı otomasyon — kutudan çıktığı gibi.",
-      color: T.purple,
-    },
-    {
-      icon: "🌐",
-      title: "Yerel Uzmanlık",
-      desc: "Türk vergi mevzuatı, e-Fatura, e-Arşiv, KVKK ve yerel muhasebe standartlarına tam uyumluluk.",
-      color: T.turquoise,
-    },
-    {
-      icon: "🔧",
-      title: "Sıfır Şikayet Garantisi",
-      desc: "İlk 90 günde çözülemeyen her kritik sorun için prorated geri ödeme taahhüdü.",
-      color: T.orange,
-    },
-  ]
-
-  const comparison = [
-    { feature: "Yerel Mevzuat Uyumu", us: true, sap: false, oracle: false },
-    { feature: "Türkçe Destek 7/24", us: true, sap: false, oracle: false },
-    { feature: "Uygulama < 20 Hafta", us: true, sap: false, oracle: false },
-    { feature: "AI/ML Dahil", us: true, sap: true, oracle: false },
-    { feature: "Yerli Bulut Seçeneği", us: true, sap: false, oracle: false },
-    { feature: "Özelleştirme Ücretsiz", us: true, sap: false, oracle: false },
-  ]
-
-  return (
-    <Page>
-      <div style={{ position: "absolute", top: "-80px", right: "-80px", width: "320px", height: "320px", borderRadius: "50%", background: `radial-gradient(circle, ${T.purple}06, transparent 70%)` }} />
-
-      <div style={{ padding: "64px 56px 80px" }}>
-        <SectionTag label="Rekabet Avantajları" color={T.purple} />
-        <PageHeading title="Neden Gökkuşağı?" subtitle="12 yıl, 340+ müşteri — kanıtlanmış mükemmellik." />
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "44px" }}>
-          {differentiators.map(d => (
-            <div key={d.title} style={{
-              background: T.surface,
-              border: `1px solid ${T.border}`,
-              borderRadius: "16px",
-              padding: "24px",
-              display: "flex",
-              gap: "16px",
-              alignItems: "flex-start",
-              borderLeft: `3px solid ${d.color}`,
-            }}>
-              <div style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "12px",
-                background: `${d.color}12`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "20px",
-                flexShrink: 0,
-              }}>
-                {d.icon}
+            </article>
+            {i < steps.length - 1 && (
+              <div className="path-arrow">
+                <Icon name="arrow" />
               </div>
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginBottom: "6px" }}>{d.title}</div>
-                <div style={{ fontSize: "11.5px", color: T.slate, lineHeight: 1.65 }}>{d.desc}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <Divider />
-
-        {/* Comparison table */}
-        <div>
-          <h3 style={{ fontSize: "14px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginTop: 0, marginBottom: "16px" }}>
-            Rekabet Karşılaştırması
-          </h3>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: "left", padding: "10px 14px", fontSize: "10px", letterSpacing: "0.08em", textTransform: "uppercase", color: T.muted, fontWeight: 700, borderBottom: `2px solid ${T.border}` }}>
-                  Özellik
-                </th>
-                {[
-                  { name: "Gökkuşağı", highlight: true },
-                  { name: "SAP", highlight: false },
-                  { name: "Oracle", highlight: false },
-                ].map(col => (
-                  <th key={col.name} style={{
-                    padding: "10px 14px",
-                    fontSize: "10px",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    fontWeight: 700,
-                    textAlign: "center",
-                    color: col.highlight ? T.blue : T.muted,
-                    borderBottom: `2px solid ${col.highlight ? T.blue : T.border}`,
-                    width: "100px",
-                  }}>
-                    {col.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {comparison.map((row, i) => (
-                <tr key={row.feature} style={{ background: i % 2 === 0 ? "#fff" : T.surface }}>
-                  <td style={{ padding: "11px 14px", fontSize: "12px", color: T.navy, fontWeight: 500 }}>{row.feature}</td>
-                  <td style={{ padding: "11px 14px", textAlign: "center" }}>
-                    <span style={{ color: row.us ? T.turquoise : T.faint, fontSize: "16px" }}>{row.us ? "✓" : "✕"}</span>
-                  </td>
-                  <td style={{ padding: "11px 14px", textAlign: "center" }}>
-                    <span style={{ color: row.sap ? T.turquoise : T.faint, fontSize: "16px" }}>{row.sap ? "✓" : "✕"}</span>
-                  </td>
-                  <td style={{ padding: "11px 14px", textAlign: "center" }}>
-                    <span style={{ color: row.oracle ? T.turquoise : T.faint, fontSize: "16px" }}>{row.oracle ? "✓" : "✕"}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* ROI callout */}
-        <div style={{
-          marginTop: "28px",
-          background: `linear-gradient(135deg, ${T.blue} 0%, ${T.purple} 100%)`,
-          borderRadius: "16px",
-          padding: "24px 28px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "24px",
-        }}>
-          <div>
-            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.7)", marginBottom: "4px", fontWeight: 500 }}>
-              Ortalama Yatırım Geri Dönüşü
-            </div>
-            <div style={{ fontSize: "13px", color: "#fff", lineHeight: 1.6, maxWidth: "380px" }}>
-              Müşterilerimiz ortalama <strong>14 ay</strong> içinde yatırımlarını geri kazanmakta;
-              3 yıllık dönemde <strong>%340 ROI</strong> elde etmektedir.
-            </div>
-          </div>
-          <div style={{ textAlign: "right", flexShrink: 0 }}>
-            <div style={{ fontSize: "44px", fontWeight: 900, color: T.turquoise, fontFamily: "Manrope, sans-serif", letterSpacing: "-0.04em", lineHeight: 1 }}>
-              340%
-            </div>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.6)", marginTop: "4px" }}>3 Yıllık ROI</div>
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={7} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 8 — TESTIMONIALS
-// ═══════════════════════════════════════════════════════════════════════════════
-function TestimonialsPage() {
-  const testimonials = [
-    {
-      quote: "Gökkuşağı ERP'yi hayata geçirdikten sonra, 14 farklı şehirdeki operasyonumuzu tek ekrandan yönetir hale geldik. Proje öngörülen süre ve bütçe içinde tamamlandı — bu sektörde nadir görülen bir başarı.",
-      name: "Selin Kaya",
-      title: "CEO",
-      company: "Kaya Lojistik Grubu",
-      color: T.blue,
-      initials: "SK",
-      metric: "%52 verimlilik artışı",
-    },
-    {
-      quote: "Finans ve muhasebe modülü, yıl sonu kapanış süremizi 18 günden 3 güne indirdi. Denetçilerimiz raporlama kalitesinden son derece memnun. Gökkuşağı sadece bir yazılım şirketi değil, stratejik bir iş ortağı.",
-      name: "Ahmet Öztürk",
-      title: "CFO",
-      company: "Öztürk Tekstil Holding",
-      color: T.purple,
-      initials: "AÖ",
-      metric: "18 günden 3 güne",
-    },
-    {
-      quote: "e-Fatura ve yerel mevzuat entegrasyonu sorunsuz çalışıyor. Ekip proaktif, çözüm odaklı. Beş yıldır kullanıyoruz ve her güncellemeyle platform daha güçlü hale geliyor.",
-      name: "Dr. Fatma Şahin",
-      title: "Operasyon Direktörü",
-      company: "Şahin Sağlık Sistemleri",
-      color: T.turquoise,
-      initials: "FŞ",
-      metric: "%99.98 sistem uptime",
-    },
-  ]
-
-  return (
-    <Page>
-      <div style={{ padding: "64px 56px 80px" }}>
-        <SectionTag label="Referanslar" color={T.turquoise} />
-        <PageHeading title="Müşterilerimiz Anlatıyor" subtitle="340+ kurumsal müşteriden seçilmiş deneyimler." />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px", marginBottom: "40px" }}>
-          {testimonials.map((t) => (
-            <div key={t.name} style={{
-              background: T.bg,
-              border: `1px solid ${T.border}`,
-              borderRadius: "18px",
-              padding: "28px",
-              display: "grid",
-              gridTemplateColumns: "1fr auto",
-              gap: "24px",
-              alignItems: "start",
-            }}>
-              <div>
-                <div style={{
-                  fontSize: "28px",
-                  color: `${t.color}30`,
-                  fontFamily: "Georgia, serif",
-                  lineHeight: 1,
-                  marginBottom: "8px",
-                  fontWeight: 900,
-                }}>
-                  "
-                </div>
-                <p style={{ fontSize: "13px", color: T.slate, lineHeight: 1.75, margin: "0 0 20px", fontStyle: "italic" }}>
-                  {t.quote}
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <div style={{
-                    width: "40px",
-                    height: "40px",
-                    borderRadius: "50%",
-                    background: `linear-gradient(135deg, ${t.color}, ${t.color}88)`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    color: "#fff",
-                    fontFamily: "Manrope, sans-serif",
-                    flexShrink: 0,
-                  }}>
-                    {t.initials}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: "12px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif" }}>{t.name}</div>
-                    <div style={{ fontSize: "10px", color: T.muted }}>{t.title}, {t.company}</div>
-                  </div>
-                </div>
-              </div>
-              <div style={{
-                background: `${t.color}10`,
-                border: `1px solid ${t.color}25`,
-                borderRadius: "12px",
-                padding: "16px 20px",
-                textAlign: "center",
-                minWidth: "120px",
-              }}>
-                <div style={{ fontSize: "11px", fontWeight: 800, color: t.color, fontFamily: "Manrope, sans-serif", lineHeight: 1.3 }}>
-                  {t.metric}
-                </div>
-                <div style={{ fontSize: "9px", color: T.muted, marginTop: "4px", lineHeight: 1.3 }}>Elde edilen sonuç</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Client logos strip */}
-        <div style={{
-          background: T.surface,
-          borderRadius: "16px",
-          border: `1px solid ${T.border}`,
-          padding: "20px 28px",
-        }}>
-          <div style={{ fontSize: "9px", letterSpacing: "0.15em", textTransform: "uppercase", color: T.faint, fontWeight: 700, textAlign: "center", marginBottom: "16px" }}>
-            Güvenilir Müşteri Portföyünden Seçmeler
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
-            {[
-              "Kaya Lojistik", "Öztürk Tekstil", "Şahin Sağlık", "Yıldız Holding",
-              "Türk Çelik A.Ş.", "Ankara Üniversitesi", "Marmara Sigorta",
-              "Boğaz Enerji", "Anadolu Gıda", "Metro Perakende",
-            ].map(company => (
-              <div key={company} style={{
-                background: T.bg,
-                border: `1px solid ${T.border}`,
-                borderRadius: "8px",
-                padding: "8px 14px",
-                fontSize: "10px",
-                fontWeight: 600,
-                color: T.slate,
-              }}>
-                {company}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <RunningFooter page={8} total={9} />
-    </Page>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// PAGE 9 — CONTACT & NEXT STEPS
-// ═══════════════════════════════════════════════════════════════════════════════
-function ContactPage() {
-  const steps = [
-    { num: "01", title: "Keşif Toplantısı", desc: "30 dakikalık ücretsiz online görüşme ile ihtiyaçlarınızı değerlendiriyoruz.", icon: "🗓️" },
-    { num: "02", title: "Proje Analizi", desc: "2 hafta içinde özelleştirilmiş çözüm mimarisi ve kesin teklif sunumu.", icon: "📋" },
-    { num: "03", title: "Pilot Demo", desc: "Gerçek verilerinizle ücretsiz 30 günlük pilot uygulama imkânı.", icon: "🚀" },
-    { num: "04", title: "Proje Başlangıcı", desc: "Mutabakat sonrası 2 hafta içinde proje yöneticisi atanır ve çalışmalar başlar.", icon: "✅" },
-  ]
-
-  return (
-    <Page>
-      {/* Bottom gradient fill */}
-      <div style={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: "320px",
-        background: `linear-gradient(180deg, transparent 0%, ${T.ink} 100%)`,
-      }} />
-
-      <div style={{ position: "absolute", bottom: "5px", left: 0, right: 0, height: "5px", background: `linear-gradient(90deg, ${T.blue} 0%, ${T.purple} 35%, ${T.turquoise} 65%, ${T.orange} 100%)` }} />
-
-      <div style={{ padding: "64px 56px 340px" }}>
-        <SectionTag label="İletişim & Sonraki Adımlar" color={T.orange} />
-        <PageHeading
-          title="Projenizi Başlatalım"
-          subtitle="Dijital dönüşüm yolculuğunuzun ilk adımını birlikte atalım."
-        />
-
-        {/* Next steps */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "44px" }}>
-          {steps.map(step => (
-            <div key={step.num} style={{
-              background: T.surface,
-              border: `1px solid ${T.border}`,
-              borderRadius: "16px",
-              padding: "22px",
-              display: "flex",
-              gap: "14px",
-              alignItems: "flex-start",
-            }}>
-              <div style={{ fontSize: "11px", fontWeight: 800, color: T.blue, fontFamily: "Manrope, sans-serif", minWidth: "20px" }}>
-                {step.num}
-              </div>
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif", marginBottom: "5px" }}>
-                  {step.icon} {step.title}
-                </div>
-                <div style={{ fontSize: "11.5px", color: T.slate, lineHeight: 1.65 }}>{step.desc}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* CTA */}
-        <div style={{
-          background: `linear-gradient(135deg, ${T.blue} 0%, ${T.purple} 100%)`,
-          borderRadius: "18px",
-          padding: "28px 32px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "0",
-        }}>
-          <div>
-            <div style={{ fontSize: "18px", fontWeight: 800, color: "#fff", fontFamily: "Manrope, sans-serif", letterSpacing: "-0.02em", marginBottom: "6px" }}>
-              Bugün Keşif Toplantısı Ayarlayın
-            </div>
-            <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.7)" }}>
-              Ücretsiz, taahhütsüz. 30 dakikada ihtiyaçlarınızı değerlendiriyoruz.
-            </div>
-          </div>
-          <div style={{
-            background: "#fff",
-            borderRadius: "12px",
-            padding: "12px 24px",
-            fontSize: "12px",
-            fontWeight: 800,
-            color: T.blue,
-            fontFamily: "Manrope, sans-serif",
-            flexShrink: 0,
-            cursor: "pointer",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-          }}>
-            Toplantı Ayarla →
-          </div>
-        </div>
-      </div>
-
-      {/* Contact info at bottom (over dark gradient) */}
-      <div style={{
-        position: "absolute",
-        bottom: "70px",
-        left: "56px",
-        right: "56px",
-        display: "grid",
-        gridTemplateColumns: "1fr 1px 1fr 1px 1fr 1px 1fr",
-        gap: "0",
-        zIndex: 2,
-      }}>
-        {[
-          { icon: "📍", label: "Adres", value: "Levent, İstanbul\nTürkiye" },
-          { icon: "📞", label: "Telefon", value: "+90 212 555 0847\n+90 850 555 1234" },
-          { icon: "✉️", label: "E-Posta", value: "teklif@gokkusagiyazilim.com\ndestek@gokkusagiyazilim.com" },
-          { icon: "🌐", label: "Web", value: "www.gokkusagiyazilim.com\nlinkedin.com/in/gokkusagi" },
-        ].map((contact, i) => (
-          <React.Fragment key={contact.label}>
-            {i > 0 && <div style={{ background: "rgba(255,255,255,0.1)" }} />}
-            <div style={{ padding: "0 24px", textAlign: "center" }}>
-              <div style={{ fontSize: "16px", marginBottom: "6px" }}>{contact.icon}</div>
-              <div style={{ fontSize: "9px", letterSpacing: "0.1em", color: "rgba(255,255,255,0.5)", textTransform: "uppercase", fontWeight: 700, marginBottom: "6px" }}>
-                {contact.label}
-              </div>
-              <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.8)", lineHeight: 1.6, whiteSpace: "pre-line" }}>
-                {contact.value}
-              </div>
-            </div>
+            )}
           </React.Fragment>
         ))}
       </div>
-
-      <RunningFooter page={9} total={9} />
+      <div className="design-principles">
+        <h3>Six design principles</h3>
+        <div className="principle-grid">
+          {[
+            [
+              "Housing-focused",
+              "Every activity advances a documented move-on plan.",
+            ],
+            [
+              "Trauma-informed",
+              "Predictable routines, dignity, privacy and choice.",
+            ],
+            [
+              "Harm reduction",
+              "Unsafe conduct is addressed; health status is not punished.",
+            ],
+            [
+              "Time-defined",
+              "Clear review dates prevent drift and institutionalization.",
+            ],
+            [
+              "Resident-informed",
+              "Structured input without access to confidential files.",
+            ],
+            [
+              "Data-accountable",
+              "Outcomes reported quarterly, with equity safeguards.",
+            ],
+          ].map(([a, b], i) => (
+            <div key={a}>
+              <span>{String(i + 1).padStart(2, "0")}</span>
+              <p>
+                <b>{a}</b>
+                {b}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="risk-banner">
+        <Icon name="shield" />
+        <div>
+          <b>Critical precondition</b>
+          <p>
+            Proposed bed counts are planning scenarios only. Occupancy, egress,
+            fire separation, alarms, sprinklers, washrooms and accessibility
+            must be determined by the authorities having jurisdiction.
+          </p>
+        </div>
+      </div>
     </Page>
   )
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// NAVIGATION SIDEBAR
-// ═══════════════════════════════════════════════════════════════════════════════
-function NavSidebar({ active, onChange }: { active: number; onChange: (n: number) => void }) {
-  const pages = [
-    { n: 0, label: "Kapak" },
-    { n: 1, label: "İçindekiler" },
-    { n: 2, label: "Şirket" },
-    { n: 3, label: "Çözüm" },
-    { n: 4, label: "Yol Haritası" },
-    { n: 5, label: "Fiyat" },
-    { n: 6, label: "Neden Biz" },
-    { n: 7, label: "Referanslar" },
-    { n: 8, label: "İletişim" },
-  ]
-
+function Service() {
   return (
-    <div style={{
-      position: "fixed",
-      right: "24px",
-      top: "50%",
-      transform: "translateY(-50%)",
-      zIndex: 100,
-      display: "flex",
-      flexDirection: "column",
-      gap: "6px",
-      background: "rgba(255,255,255,0.9)",
-      backdropFilter: "blur(12px)",
-      borderRadius: "16px",
-      padding: "12px 8px",
-      border: `1px solid ${T.border}`,
-      boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
-    }}>
-      {pages.map(p => (
-        <button
-          key={p.n}
-          onClick={() => onChange(p.n)}
-          title={p.label}
-          style={{
-            width: "8px",
-            height: "8px",
-            borderRadius: "50%",
-            border: "none",
-            cursor: "pointer",
-            padding: 0,
-            background: active === p.n ? T.blue : T.borderMed,
-            transition: "all 0.2s",
-            transform: active === p.n ? "scale(1.4)" : "scale(1)",
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// ROOT APP
-// ═══════════════════════════════════════════════════════════════════════════════
-export default function App() {
-  const [activePage, setActivePage] = useState(0)
-
-  const pageRefs: React.RefObject<HTMLDivElement | null>[] = Array.from({ length: 9 }, () => ({
-    current: null,
-  } as React.RefObject<HTMLDivElement | null>))
-
-  const scrollToPage = (n: number) => {
-    setActivePage(n)
-    const el = document.getElementById(`page-${n}`)
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
-
-  const pages = [
-    <CoverPage key={0} />,
-    <TableOfContentsPage key={1} />,
-    <CompanyProfilePage key={2} />,
-    <SolutionPage key={3} />,
-    <RoadmapPage key={4} />,
-    <PricingPage key={5} />,
-    <WhyUsPage key={6} />,
-    <TestimonialsPage key={7} />,
-    <ContactPage key={8} />,
-  ]
-
-  return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#ECEEF2",
-      padding: "40px 80px 60px",
-    }}>
-      {/* Top bar */}
-      <div style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: "48px",
-        background: "rgba(255,255,255,0.92)",
-        backdropFilter: "blur(12px)",
-        borderBottom: `1px solid ${T.border}`,
-        zIndex: 200,
-        display: "flex",
-        alignItems: "center",
-        padding: "0 40px",
-        justifyContent: "space-between",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <div style={{
-            width: "24px", height: "24px", borderRadius: "6px",
-            background: `linear-gradient(135deg, ${T.blue}, ${T.purple})`,
-          }} />
-          <span style={{ fontSize: "12px", fontWeight: 700, color: T.ink, fontFamily: "Manrope, sans-serif" }}>
-            Gökkuşağı Yazılım
-          </span>
-          <span style={{ fontSize: "11px", color: T.faint }}>—</span>
-          <span style={{ fontSize: "11px", color: T.muted }}>Kurumsal ERP Teklifi 2026</span>
-        </div>
-        <div style={{ display: "flex", gap: "8px" }}>
-          {["Kapak", "Özet", "Şirket", "Çözüm", "Yol Haritası", "Fiyat", "Neden Biz", "Referanslar", "İletişim"].map((label, i) => (
-            <button
-              key={label}
-              onClick={() => scrollToPage(i)}
+    <Page
+      number={5}
+      kicker="Resident journey"
+      title="Structure creates momentum; choice preserves dignity."
+    >
+      <div className="journey">
+        {[
+          [
+            "Day 1",
+            "Welcome & safety",
+            "Immediate needs, consent, belongings, safety screening and first-night plan.",
+          ],
+          [
+            "72 hours",
+            "Stabilize",
+            "Case manager assigned; ID, income, health and urgent legal needs mapped.",
+          ],
+          [
+            "30 days",
+            "Build the plan",
+            "Participation plan active; housing barriers and accommodation needs documented.",
+          ],
+          [
+            "Month 3",
+            "Readiness review",
+            "Progress reviewed against observable tenancy-sustaining behaviours.",
+          ],
+          [
+            "Month 6–12",
+            "Move and retain",
+            "Housing placement, warm hand-off and scheduled aftercare.",
+          ],
+        ].map((x, i) => (
+          <div className="journey-row" key={x[0]}>
+            <div className="journey-time">{x[0]}</div>
+            <div
+              className="journey-dot"
               style={{
-                fontSize: "10px",
-                fontWeight: activePage === i ? 700 : 500,
-                color: activePage === i ? T.blue : T.muted,
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: "4px 8px",
-                borderRadius: "6px",
-                transition: "all 0.15s",
-                backgroundColor: activePage === i ? `${T.blue}10` : "transparent",
+                background: [C.blue, C.blue, C.purple, C.purple, C.teal][i],
               }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div style={{ marginTop: "48px" }}>
-        {pages.map((page, i) => (
-          <div
-            key={i}
-            id={`page-${i}`}
-            ref={pageRefs[i]}
-            onMouseEnter={() => setActivePage(i)}
-          >
-            {page}
+            />
+            <div>
+              <b>{x[1]}</b>
+              <p>{x[2]}</p>
+            </div>
           </div>
         ))}
       </div>
+      <div className="two-cols">
+        <Card title="Weekly service cadence" icon="clock" accent={C.blue}>
+          <div className="schedule">
+            <span>Case management</span>
+            <b>1:1 weekly</b>
+            <span>Life skills</span>
+            <b>2 sessions</b>
+            <span>Housing preparation</span>
+            <b>1 session</b>
+            <span>Employment / income</span>
+            <b>1 session</b>
+            <span>Peer circle</span>
+            <b>Optional weekly</b>
+          </div>
+        </Card>
+        <Card title="Fair graduation test" icon="target" accent={C.teal}>
+          <p className="large-copy">
+            Can the person sustain an ordinary tenancy—or is supported housing
+            the safer, more durable next step?
+          </p>
+          <p>
+            Assessment focuses on conduct, safety, budgeting, household care,
+            conflict management and use of supports—not diagnosis, disability or
+            substance use itself.
+          </p>
+        </Card>
+      </div>
+      <div className="consent-strip">
+        <b>Resident rights stay visible</b>
+        <span>Plain-language agreement</span>
+        <span>Accommodation process</span>
+        <span>Written reasons</span>
+        <span>Independent review</span>
+        <span>Privacy controls</span>
+      </div>
+    </Page>
+  )
+}
 
-      <NavSidebar active={activePage} onChange={scrollToPage} />
-    </div>
+function Operations() {
+  const roles = [
+    [
+      "Program leadership",
+      "1.0 FTE",
+      "Accountability, partnerships, quality and incident oversight",
+    ],
+    [
+      "Housing / case management",
+      "2.0 FTE",
+      "Plans, coordinated access, housing search and aftercare",
+    ],
+    [
+      "Residential support",
+      "6.0 FTE",
+      "24/7 coverage; final model subject to scheduling review",
+    ],
+    [
+      "Life skills & employment",
+      "1.0 FTE",
+      "Curriculum, income and community connection",
+    ],
+    [
+      "Food, cleaning & maintenance",
+      "2.0 FTE",
+      "Daily operations, hygiene and building readiness",
+    ],
+    [
+      "Administration & data",
+      "0.5 FTE",
+      "Records, consent, dashboards and funder reporting",
+    ],
+  ]
+  return (
+    <Page
+      number={6}
+      kicker="Operating model"
+      title="Clear ownership, 24/7 safety and controlled information flow."
+    >
+      <div className="org-grid">
+        <div className="org-lead">
+          <span>ACCOUNTABLE EXECUTIVE</span>
+          <b>Director, Housing Services</b>
+        </div>
+        <div className="org-line" />
+        <div className="org-lead secondary">
+          <span>PROGRAM OWNER</span>
+          <b>Program Director</b>
+        </div>
+      </div>
+      <div className="role-table">
+        {roles.map(([role, fte, mandate]) => (
+          <div className="role-row" key={role}>
+            <b>{role}</b>
+            <span>{fte}</span>
+            <p>{mandate}</p>
+          </div>
+        ))}
+      </div>
+      <div className="two-cols">
+        <Card title="Governance safeguards" icon="shield" accent={C.purple}>
+          <ul className="compact-list">
+            <li>
+              Resident advisory body has a defined, non-disciplinary mandate
+            </li>
+            <li>
+              No resident representative sees health, income or case notes
+            </li>
+            <li>Discharge review is completed outside the program line</li>
+            <li>Quarterly dashboard to Human Services and Council</li>
+          </ul>
+        </Card>
+        <Card title="Core partner table" icon="people" accent={C.orange}>
+          <div className="partner-tags">
+            {[
+              "Primary care",
+              "Mental health",
+              "Addiction services",
+              "Employment Ontario",
+              "Legal clinic",
+              "Public health",
+              "Landlords",
+              "Police / hospital diversion",
+            ].map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </div>
+        </Card>
+      </div>
+      <p className="fine bottom-note">
+        The 12.5 FTE baseline and salaries in the source draft are planning
+        assumptions, not City-approved classifications or quotes. A workforce
+        plan, job evaluation and union/labour-relations review are required.
+      </p>
+    </Page>
+  )
+}
+
+function Implementation() {
+  const phases = [
+    [
+      "0",
+      "Authorize",
+      "Day 0",
+      "Council direction; name executive sponsor and project lead.",
+      C.navy,
+    ],
+    [
+      "1",
+      "Validate",
+      "Days 1–30",
+      "Fire, Building, Accessibility, Legal, Finance and program due diligence.",
+      C.blue,
+    ],
+    [
+      "2",
+      "Design",
+      "Days 31–75",
+      "Operating model, partner MOUs, procurement and resident co-design.",
+      C.purple,
+    ],
+    [
+      "3",
+      "Prepare",
+      "Days 76–120",
+      "Works, recruitment, training, policies and readiness exercise.",
+      C.orange,
+    ],
+    [
+      "4",
+      "Pilot",
+      "Months 5–10",
+      "Open limited capacity; monthly quality and safety gates.",
+      C.teal,
+    ],
+    [
+      "5",
+      "Evaluate",
+      "Month 12",
+      "Independent review and scale, redesign or stop decision.",
+      C.navy,
+    ],
+  ]
+  return (
+    <Page
+      number={7}
+      kicker="Implementation roadmap"
+      title="Proceed through gates—not promises."
+    >
+      <div className="roadmap">
+        {phases.map(([n, t, time, desc, color]) => (
+          <div
+            className="phase"
+            key={n}
+            style={{ "--accent": color } as React.CSSProperties}
+          >
+            <span>{n}</span>
+            <small>{time}</small>
+            <b>{t}</b>
+            <p>{desc}</p>
+          </div>
+        ))}
+      </div>
+      <div className="gate-panel">
+        <h3>30-day feasibility deliverables</h3>
+        <div className="gate-grid">
+          {[
+            [
+              "Life safety memo",
+              "Measured plans, legal occupancy and upgrade scope",
+            ],
+            [
+              "Legal memo",
+              "RTA position, procedural fairness, privacy and human rights",
+            ],
+            [
+              "Financial baseline",
+              "Current building cost, incremental cost and eligible funding",
+            ],
+            [
+              "Service design",
+              "Capacity, referrals, staffing, food and aftercare",
+            ],
+            [
+              "Partner readiness",
+              "Named services, service levels and escalation routes",
+            ],
+            [
+              "Implementation recommendation",
+              "Go / redesign / stop, with schedule and risks",
+            ],
+          ].map(([a, b]) => (
+            <div key={a}>
+              <Icon name="check" />
+              <p>
+                <b>{a}</b>
+                {b}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="stop-go">
+        <div>
+          <b>GO</b>
+          <p>
+            Safety, legal, funding and operating requirements are achievable.
+          </p>
+        </div>
+        <div>
+          <b>REDESIGN</b>
+          <p>
+            Concept is viable, but capacity, space or service mix must change.
+          </p>
+        </div>
+        <div>
+          <b>STOP</b>
+          <p>Life-safety, legal or value-for-money thresholds cannot be met.</p>
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+function Budget() {
+  const costs = [
+    ["Staffing baseline", "$852,500"],
+    ["Food & resident essentials", "$153,600"],
+    ["Building operations & maintenance", "$138,000"],
+    ["Programs, health partners, IT & training", "$115,000"],
+    ["5% contingency", "$60,455"],
+  ]
+  return (
+    <Page
+      number={8}
+      kicker="Financial framework"
+      title="Test the incremental cost against the City’s real baseline."
+    >
+      <div className="finance-hero">
+        <div>
+          <small>Draft operating model</small>
+          <strong>$1.270M</strong>
+          <span>annual gross cost · 40-resident planning case</span>
+        </div>
+        <div>
+          <small>Illustrative resident revenue</small>
+          <strong>$130K</strong>
+          <span>before collection sensitivity</span>
+        </div>
+        <div>
+          <small>Draft start-up allowance</small>
+          <strong>$185K</strong>
+          <span>excludes major structural work</span>
+        </div>
+      </div>
+      <div className="two-cols finance-body">
+        <div className="cost-list">
+          <h3>Source-draft operating estimate</h3>
+          {costs.map(([a, b]) => (
+            <div key={a}>
+              <span>{a}</span>
+              <b>{b}</b>
+            </div>
+          ))}
+          <div className="total">
+            <span>Annual gross cost</span>
+            <b>$1,269,555</b>
+          </div>
+          <p className="fine">
+            Planning estimate only. Wages, utilities, insurance, food and
+            capital require current quotes and City costing.
+          </p>
+        </div>
+        <div className="municipal-context">
+          <h3>Municipal financial context</h3>
+          <div className="context-stat">
+            <span>$23.53M</span>
+            <p>
+              <b>2024 audited social-housing expense</b>City-wide consolidated
+              financial statements<sup>4</sup>
+            </p>
+          </div>
+          <div className="context-stat">
+            <span>$26.78M</span>
+            <p>
+              <b>2026 Housing operating expenditures</b>Budget submission;
+              $20.17M offset by revenues<sup>5</sup>
+            </p>
+          </div>
+          <div className="context-stat">
+            <span>$6.60M</span>
+            <p>
+              <b>2026 net Housing operating cost</b>Taxation-supported
+              submission<sup>5</sup>
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="formula">
+        <span>True incremental ask</span>
+        <b>=</b>
+        <span>validated program cost</span>
+        <b>−</b>
+        <span>current Parisien Manor cost</span>
+        <b>−</b>
+        <span>committed funding / avoided costs</span>
+      </div>
+      <div className="funding-row">
+        {[
+          "Homelessness Prevention Program",
+          "Provincial / federal housing funds",
+          "Existing program envelope",
+          "Resident charges",
+          "Capital grants & donations",
+        ].map((x) => (
+          <span key={x}>{x}</span>
+        ))}
+      </div>
+      <ol className="source-inline">
+        <Source n={4} href={sources.fs}>
+          City of Cornwall 2024 Audited Consolidated Financial Statements, p. 2.
+        </Source>
+        <Source n={5} href={sources.budget}>
+          City of Cornwall 2026 General Taxation Budget, Housing Services, pp.
+          90–93.
+        </Source>
+      </ol>
+    </Page>
+  )
+}
+
+function Outcomes() {
+  const metrics = [
+    ["Access", "Admissions; declined referrals; days waiting"],
+    ["Flow", "Median days to Step 2 and permanent housing"],
+    ["Housing", "% moved to permanent / supported housing"],
+    ["Retention", "Housed at 6 and 12 months"],
+    ["Safety", "Critical incidents, emergency services and reviews"],
+    [
+      "Equity",
+      "Outcomes by age, gender, Indigenous identity and disability—with consent",
+    ],
+    ["Experience", "Resident-reported safety, respect and program usefulness"],
+    ["Value", "Cost per resident and per sustained housing outcome"],
+  ]
+  return (
+    <Page
+      number={9}
+      kicker="Accountability & risk"
+      title="Success means housing that holds."
+    >
+      <div className="north-star">
+        <Icon name="target" size={34} />
+        <div>
+          <small>NORTH-STAR OUTCOME</small>
+          <b>Permanent housing retained at 12 months</b>
+          <p>Not bed occupancy. Not program completion alone.</p>
+        </div>
+      </div>
+      <div className="metric-grid">
+        {metrics.map(([a, b], i) => (
+          <div key={a}>
+            <span>{String(i + 1).padStart(2, "0")}</span>
+            <p>
+              <b>{a}</b>
+              {b}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="risk-table">
+        <div className="risk-head">
+          <span>Risk</span>
+          <span>Control</span>
+          <span>Owner</span>
+        </div>
+        {[
+          [
+            "Life safety / capacity",
+            "No occupancy before AHJ approvals and documented readiness",
+            "Project lead",
+          ],
+          [
+            "Rights and discharge",
+            "Counsel-approved agreement; accommodation and independent review",
+            "Legal / Housing",
+          ],
+          [
+            "Funding volatility",
+            "Stage-gated pilot; multi-source plan; monthly forecast",
+            "Finance",
+          ],
+          [
+            "Community confidence",
+            "Public factsheet, complaints route and quarterly outcomes",
+            "Executive sponsor",
+          ],
+          [
+            "Program drift",
+            "Time-defined plans, case conferencing and external evaluation",
+            "Program Director",
+          ],
+        ].map((r) => (
+          <div className="risk-row" key={r[0]}>
+            <b>{r[0]}</b>
+            <span>{r[1]}</span>
+            <small>{r[2]}</small>
+          </div>
+        ))}
+      </div>
+      <div className="reporting-strip">
+        <b>Reporting rhythm</b>
+        <span>Monthly operational dashboard</span>
+        <span>Quarterly Council update</span>
+        <span>12-month independent evaluation</span>
+      </div>
+    </Page>
+  )
+}
+
+function Decision() {
+  return (
+    <Page number={10} dark>
+      <div className="final-title">
+        <div className="kicker">Recommended Council direction</div>
+        <h2>
+          Validate the opportunity.
+          <br />
+          Protect the public interest.
+          <br />
+          <span>Build a pathway home.</span>
+        </h2>
+      </div>
+      <div className="motion">
+        <small>PROPOSED MOTION FOR DISCUSSION</small>
+        <p>
+          That Council direct Administration to complete a 30-day feasibility
+          assessment of a staged shelter and transition program at Parisien
+          Manor, including life-safety, legal, financial, operational and
+          partnership analysis, and return to Council with a costed
+          recommendation and implementation options.
+        </p>
+      </div>
+      <div className="asks">
+        {[
+          [
+            "01",
+            "Name an executive sponsor",
+            "Accountable for cross-department coordination.",
+          ],
+          [
+            "02",
+            "Release the five baseline facts",
+            "Current cost, room count, occupancy findings, program costs and funding plan.",
+          ],
+          [
+            "03",
+            "Convene the design table",
+            "Human Services, residents, health, legal, safety and housing partners.",
+          ],
+          [
+            "04",
+            "Return with a decision package",
+            "Go, redesign or stop—with evidence.",
+          ],
+        ].map((x) => (
+          <div key={x[0]}>
+            <span>{x[0]}</span>
+            <p>
+              <b>{x[1]}</b>
+              {x[2]}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="sources-panel">
+        <h3>Primary public records used</h3>
+        <ol>
+          <Source n={1} href={sources.needs}>
+            City of Cornwall Housing Needs Assessment, 16 June 2025.
+          </Source>
+          <Source n={2} href={sources.fs}>
+            City of Cornwall 2024 Audited Consolidated Financial Statements.
+          </Source>
+          <Source n={3} href={sources.budget}>
+            City of Cornwall 2026 General Taxation Budget.
+          </Source>
+          <Source n={4} href={sources.enumeration}>
+            Cornwall–SDG Homelessness Enumeration Results, 2021.
+          </Source>
+          <Source n={5} href={sources.report}>
+            2023 Annual Housing & Homelessness Update.
+          </Source>
+          <Source n={6} href={sources.plans}>
+            City of Cornwall Housing Plans and Studies portal.
+          </Source>
+        </ol>
+      </div>
+      <p className="disclaimer">
+        Prepared from the submitted concept and publicly available records.
+        Planning estimates are not quotes. Legal and life-safety sections
+        require professional review. All figures should be refreshed at the time
+        of Council consideration.
+      </p>
+    </Page>
+  )
+}
+
+const labels = [
+  "Cover",
+  "Brief",
+  "Evidence",
+  "Model",
+  "Journey",
+  "Operations",
+  "Roadmap",
+  "Finance",
+  "Outcomes",
+  "Decision",
+]
+
+export default function App() {
+  const [active, setActive] = useState(0)
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (visible) setActive(Number(visible.target.id.replace("page-", "")))
+      },
+      { threshold: [0.25, 0.55] },
+    )
+    document.querySelectorAll(".page").forEach((p) => observer.observe(p))
+    return () => observer.disconnect()
+  }, [])
+  const go = (i: number) =>
+    document
+      .getElementById(`page-${i}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  return (
+    <>
+      <nav className="top-nav">
+        <div className="nav-brand">
+          <span className="brand-mark">P</span>
+          <b>Parisien Manor</b>
+          <small>Proposal · Cornwall, ON</small>
+        </div>
+        <div className="nav-links">
+          {labels.map((x, i) => (
+            <button
+              key={x}
+              className={active === i ? "active" : ""}
+              onClick={() => go(i)}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+        <button className="print-button" onClick={() => window.print()}>
+          <Icon name="document" size={15} />
+          Export PDF
+        </button>
+      </nav>
+      <main>
+        <Cover />
+        <Executive />
+        <Evidence />
+        <Model />
+        <Service />
+        <Operations />
+        <Implementation />
+        <Budget />
+        <Outcomes />
+        <Decision />
+      </main>
+      <aside className="dots">
+        {labels.map((x, i) => (
+          <button
+            key={x}
+            title={x}
+            aria-label={`Go to ${x}`}
+            className={active === i ? "active" : ""}
+            onClick={() => go(i)}
+          />
+        ))}
+      </aside>
+    </>
   )
 }
